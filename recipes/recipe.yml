@@ -53,5 +53,5 @@ modules:
         rm -rf "$TMP_DIR"
 
   # 3. Sets up signing policy & cosign.pub for signed updates
-  - type: signing
+  # - type: signing
 
