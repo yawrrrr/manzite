@@ -1,45 +1,57 @@
----
-# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
-name: template
-# description will be included in the image's metadata
-description: This is my personal OS image.
+name: manzite
+description: Custom bazzite image with MangoWM and Noctalia v5
+base-image: ghcr.io/ublue-os/bazzite
+image-version: stable
 
-# the base image to build on top of (FROM) and the version tag to use
-base-image: ghcr.io/ublue-os/silverblue-main
-image-version: latest # You can pin to a specific version of Fedora as well
-
-# module configuration, executed in order
-# you can include multiple instances of the same module
 modules:
+  # 1. Copy files/system/* into your image's root folder (/)
   - type: files
     files:
       - source: system
-        destination: / # copies files/system/* (* means everything inside it) into your image's root folder /
+        destination: /
 
+  # 2. Install packages, Copr repos, and remove unwanted base packages
   - type: dnf
     repos:
       copr:
+        - kaleedtc/mangowm
         - atim/starship
     install:
       packages:
+        # Compositor & Shell
+        - mangowm
+        - noctalia
+        - sdbus-c++
+
+        # Core daily-driver tools
+        - kitty
+        - fish
+        - neovim
         - micro
         - starship
+        - xdg-desktop-portal-wlr
+        - xdg-desktop-portal-kde
+        - grim
+        - slurp
+        - wl-clipboard
     remove:
       packages:
-        # example: removing firefox (in favor of the flatpak)
-        # "firefox" is the main package, "firefox-langpacks" is a dependency
         - firefox
-        - firefox-langpacks # also remove firefox dependency (not required for all packages, this is a special case)
+        - firefox-langpacks
+        # - steam
+        # - lutris
+        # - waydroid
 
-  - type: default-flatpaks
-    configurations:
-      - notify: true # Send notification after install/uninstall is finished (true/false)
-        scope: system
-        # If no repo information is specified, Flathub will be used by default
-        install: # system flatpaks we want all users to have and not remove
-          - org.mozilla.firefox
-          - org.gnome.Loupe
-      - scope: user # Also add Flathub user repo, but no user packages
+     - type: script
+    no-cache: true
+    snippets:
+      - |
+        set -euo pipefail
+        TMP_DIR="$(mktemp -d)"
+        git clone --depth 1 https://github.com/yawrrrr/themostracistdotfiles.git "$TMP_DIR/dots"
+        cp -r "$TMP_DIR/dots/.config" /etc/skel/
+        rm -rf "$TMP_DIR"
 
-  - type: signing # this sets up the proper policy & signing files for signed images to work fully
+  # 3. Sets up signing policy & cosign.pub for signed updates
+  - type: signing
+
