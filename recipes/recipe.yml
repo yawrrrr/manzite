@@ -1,27 +1,27 @@
 name: manzite
-description: Custom bazzite image with MangoWM and Noctalia v5
+description: Custom Bazzite image with MangoWM and Noctalia v5
 base-image: ghcr.io/ublue-os/bazzite
 image-version: stable
 
 modules:
-  # 1. Copy files/system/* into your image's root folder (/)
+  # 1. Copy files/system/* into the image's root folder (/)
   - type: files
     files:
       - source: system
         destination: /
 
-  # 2. Install packages, Copr repos, and remove unwanted base packages
+  # 2. Install packages and COPR repos
   - type: dnf
     repos:
       copr:
-        - kaleedtc/mangowm
-        - atim/starship
+        enable:
+          - kaleedtc/mangowm
+          - atim/starship
     install:
       packages:
-        # Compositor & Shell
+        # Compositor & shell
         - mangowm
         - noctalia
-        - sdbus-c++
 
         # Core daily-driver tools
         - kitty
@@ -30,28 +30,22 @@ modules:
         - micro
         - starship
         - xdg-desktop-portal-wlr
-        - xdg-desktop-portal-kde
         - grim
         - slurp
         - wl-clipboard
-    remove:
-      packages:
-        - firefox
-        - firefox-langpacks
-        # - steam
-        # - lutris
-        # - waydroid
 
-     - type: script
+  # 3. Put your dotfiles into the template home folder for new users
+  - type: script
     no-cache: true
     snippets:
       - |
         set -euo pipefail
         TMP_DIR="$(mktemp -d)"
         git clone --depth 1 https://github.com/yawrrrr/themostracistdotfiles.git "$TMP_DIR/dots"
+        mkdir -p /etc/skel
         cp -r "$TMP_DIR/dots/.config" /etc/skel/
         rm -rf "$TMP_DIR"
 
-  # 3. Sets up signing policy & cosign.pub for signed updates
+  # 4. Signing (turn on later, after you've made keys)
   # - type: signing
 
